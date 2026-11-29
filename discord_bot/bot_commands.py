@@ -134,11 +134,11 @@ def init_bot() -> commands.Bot:
         payload = {
             "sub": str(ctx.author.id),
             "iat": datetime.now(timezone.utc),
-            "exp": datetime.now(timezone.utc) + timedelta(days=3),
+            "exp": datetime.now(timezone.utc) + timedelta(days=7),
         }
         token = jwt.encode(payload, JWT_SECRET, algorithm=ALGORITHM)
         await ctx.author.send(
-            f"Länka ditt konto [här](https://gtgutils.borstell.dev/link/?token={token}) (Upphör om 3 dagar)"
+            f"Länka ditt konto [här](https://gtg-utils-production.up.railway.app/link/?token={token}) (Upphör om 7 dagar)"
         )
 
     # DnD
