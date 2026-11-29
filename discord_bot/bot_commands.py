@@ -1,4 +1,4 @@
-import discord, asyncio, logging, os, jwt
+import discord, asyncio, logging, os, jwt, db_helpers
 from discord.ext import commands
 from time import time
 from discord_bot import nordrest_scraper, provschema_scraper, helpers
@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 
 JWT_SECRET = os.getenv("JWT_SECRET")
 ALGORITHM = "HS256"
+db = db_helpers.init_db()
 
 COOLDOWN = 10
 HELP = """GTG utils
@@ -16,6 +17,8 @@ HELP = """GTG utils
 `?idag`: visa maten idag på båda resturanger
 `?imorgon`: visa maten imorgon på båda resturanger
 `?link`: länka ditt konto och öppna hemsidan
+`?starta_dnd` : gör en vanlig server till en DnD-server (admin)
+`?avsluta_dnd` : gör en DnD-server till en vanlig server (admin)
 
 `<resturang>` kan vara `träffpunkten`, `höjden` eller lämnas tomt för träffpunkten
 """
@@ -25,6 +28,8 @@ last_command = 0
 def init_bot() -> commands.Bot:
     intents = discord.Intents.default()
     intents.message_content = True
+    intents.members = True
+
 
     bot: commands.Bot = commands.Bot(command_prefix='?', intents=intents, help_command=None)
     allowed_mentions = discord.AllowedMentions(everyone = True)
@@ -135,6 +140,50 @@ def init_bot() -> commands.Bot:
         await ctx.author.send(
             f"Länka ditt konto [här](https://gtgutils.borstell.dev/link/?token={token}) (Upphör om 3 dagar)"
         )
+
+    # DnD
+
+    @bot.command()
+    @commands.has_permissions(administrator=True)
+    async def starta_dnd(ctx: discord.ext.commands.Context):
+        if not ctx.guild:
+            await ctx.send(embed=helpers.error("Skicka medelandet i en server!"))
+            return
+        gid = ctx.guild.id
+        dbl = db.read()
+        if str(gid) in dbl.keys():
+            await ctx.send(embed=helpers.error("Denna server är redan en DnD-server!"))
+            return
+        dbl[str(gid)] = {}
+        db.write(dbl)
+        await ctx.send("DnD initialiserades i denna server!")
+
+    @starta_dnd.error
+    async def starta_dnd_error(ctx, error):
+        if isinstance(error, commands.CheckFailure):
+            await ctx.send(embed=helpers.error("Du har inte admin!"))
+
+
+    @bot.command()
+    @commands.has_permissions(administrator=True)
+    async def avsluta_dnd(ctx: discord.ext.commands.Context):
+        if not ctx.guild:
+            await ctx.send(embed=helpers.error("Skicka medelandet i en server!"))
+            return
+        gid = ctx.guild.id
+        dbl = db.read()
+        if not (str(gid) in dbl.keys()):
+            await ctx.send(embed=helpers.error("Denna server är inte en DnD-server!"))
+            return
+        del dbl[str(gid)]
+        db.write(dbl)
+        await ctx.send("DnD avslutades i denna server!")
+
+    @avsluta_dnd.error
+    async def avsluta_dnd_error(ctx, error):
+        if isinstance(error, commands.CheckFailure):
+            await ctx.send(embed=helpers.error("Du har inte admin!"))
+
 
     @bot.command()
     async def help(ctx):

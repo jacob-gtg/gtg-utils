@@ -1,9 +1,13 @@
-import os, logging, sys, asyncio, jwt, discord
+import os, logging, sys, asyncio, jwt, discord, datetime, db_helpers
 import discord_bot.bot_commands
 from quart import Quart, render_template, request, url_for, redirect
 from functools import wraps
+from itertools import filterfalse, count, islice
+
+DAG_NAMN = ["Nulldag", "Mån", "Tis", "Ons", "Tor", "Fre", "Lör", "Sön"]
 
 JWT_SECRET = os.getenv("JWT_SECRET")
+# DEV_MODE = bool(os.getenv("DEV"))
 ALGORITHM = "HS256"
 
 logging.basicConfig(
@@ -24,6 +28,8 @@ class InfoToDebugFilter(logging.Filter):
             record.levelname = "DEBUG"
         return record.levelno >= self.target_logger.getEffectiveLevel()
 
+# Initiera databas
+db = db_helpers.init_db()
 
 # Initiera bot
 bot = discord_bot.bot_commands.init_bot()
@@ -56,22 +62,25 @@ async def stop_bot():
     await bot.close()
 
 
-async def get_user_safely(user_id: int):
+async def get_user_safely(user_id: int) -> discord.User:
     user = bot.get_user(user_id)
     if user is None:
         try:
             user = await bot.fetch_user(user_id)
         except discord.NotFound:
-            return None
+            raise IndexError(f"User with id {user_id} not found")
     return user
 
 def requires_auth(f):
     @wraps(f)
-    async def wrapper(*args):
+    async def wrapper(*args, **kwargs):
         session_cookie = request.cookies.get("session")
+        if session_cookie is None:
+            redirect(url_for(
+                "error", error="Du är inte inloggad. Använd ?link för att logga in igen."))
         try:
             decoded_payload = jwt.decode(session_cookie, JWT_SECRET, algorithms=[ALGORITHM])
-            return await f(*args, payload=decoded_payload)
+            return await f(*args, **kwargs, payload=decoded_payload)
         except jwt.ExpiredSignatureError:
             return redirect(url_for(
                 "error", error="Din session har gått ut. Använd ?link för att logga in igen."))
@@ -83,24 +92,26 @@ def requires_auth(f):
 
 def pass_login_message(f):
     @wraps(f)
-    async def wrapper(*args):
+    async def wrapper(*args, **kwargs):
         session_cookie = request.cookies.get("session")
         if session_cookie is None:
-            return await f(*args, login_message="Inte inloggad")
+            return await f(*args, **kwargs, login_message="Inte inloggad")
         try:
             decoded_payload = jwt.decode(session_cookie, JWT_SECRET, algorithms=[ALGORITHM])
             if "sub" in decoded_payload:
                 return await f(
                     *args,
+                    **kwargs,
                     login_message="Inloggad som: " + \
                                   (await get_user_safely(int(decoded_payload.get("sub")))).name
                 )
 
-            return await f(*args, login_message="Inte inloggad")
+            return await f(*args, **kwargs, login_message="Inte inloggad")
 
-        except Exception as e:
-            logging.exception(e)
-            return await f(*args, login_message="Inte inloggad")
+        except jwt.ExpiredSignatureError:
+            return redirect(url_for("logout"))
+        except jwt.InvalidTokenError:
+            return redirect(url_for("logout"))
 
     return wrapper
 
@@ -108,12 +119,12 @@ def pass_login_message(f):
 # Router
 @app.route("/")
 @pass_login_message
-async def index(login_message=""):
+async def index(login_message):
     return await render_template("index.html", login_message=login_message)
 
 @app.route("/error/")
 @pass_login_message
-async def error(login_message=""):
+async def error(login_message):
     return await render_template(
         "error.html",
         error=request.args.get("error"),
@@ -132,3 +143,42 @@ async def logout():
     resp.delete_cookie("session")
     return resp
 
+@app.route("/dnd/")
+@requires_auth
+@pass_login_message
+async def dnd_list(payload, login_message):
+    await bot.wait_until_ready()
+    user: discord.User = await get_user_safely(int(payload["sub"]))
+
+    dnd_servrar = list(filterfalse(
+        lambda u: not (str(user.mutual_guilds[0].id) in db.read().keys()),
+        user.mutual_guilds)
+    )
+
+    return await render_template(
+        "dnd.html",
+        dnd_servrar=dnd_servrar,
+        login_message=login_message
+    )
+
+
+@app.route("/dnd/<string:gid>/")
+@requires_auth
+@pass_login_message
+async def dnd_server(gid, payload, login_message):
+    await bot.wait_until_ready()
+
+    today = datetime.date.today()
+    day_delta = datetime.timedelta(days=1)
+    days = islice(
+        ((x, DAG_NAMN[x.isocalendar().weekday])
+         for x in (today + day_delta * i for i in count())),
+        14
+    )
+
+    return await render_template(
+        "dnd_server.html",
+        login_message=login_message,
+        days=days,
+        start_col = today.isocalendar().weekday,
+    )

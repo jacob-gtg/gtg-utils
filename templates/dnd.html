@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+	<title>GTG Utils</title>
+	<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+	{% include 'header.html' %}
+
+	<main>
+		<p>Mina DnD-servrar: </p>
+		<ul>
+			{% for server in dnd_servrar %}
+			<li><a href="/dnd/{{ server.id }}/">{{ server.name }}</a></li>
+			{% endfor %}
+		</ul>
+		<p>Använd ?starta_dnd för att omvandla en server till en dnd-server! (kräver admin)</p>
+	</main>
+
+</body>
+</html>

@@ -1,3 +1,7 @@
+:root {
+    --start-col: 0;
+}
+
 body {
     margin: 0;
     font-family: -apple-system, BlinkMacSystemFont, avenir next,
@@ -27,4 +31,45 @@ header div {
 main {
     display: block;
     padding: 1rem;
+}
+
+.cal {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+}
+
+.cal > div {
+    display: block;
+    position: relative;
+
+    background-color: #e3e3e3;
+    border: 2px solid #888888;
+
+    min-height: 10rem;
+    min-width: 8rem;
+
+    padding: 0.3rem;
+}
+
+.cal > div * {
+    margin: 0;
+}
+
+.cal > div:first-child {
+    grid-column-start: var(--start-col);
+}
+
+.view-on-hover {
+    display: block;
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    padding: 2px;
+    opacity: 0;
+    transition: opacity 100ms ease-in-out;
+}
+
+.cal > div:hover > .view-on-hover {
+    opacity: 1;
 }
