@@ -61,6 +61,12 @@ async def start_bot():
 async def stop_bot():
     await bot.close()
 
+# Fixa cloudflare-caching-bs
+@app.after_request
+async def no_cache_static(response):
+    if request.path.startswith("/static/"):
+        response.headers["Cache-Control"] = "no-store, max-age=0"
+    return response
 
 async def get_user_safely(user_id: int) -> discord.User:
     user = bot.get_user(user_id)
