@@ -1,8 +1,7 @@
-import requests
 from bs4 import BeautifulSoup
 from datetime import datetime
 import discord
-from helpers import CachedEndpoint
+from discord_bot.helpers import CachedEndpoint
 
 ENDPOINT = CachedEndpoint("https://www.gtc.com/provschema/kalender.asp?klass=T1cs")
 MONTHS = ["Januari", "Februari", "Mars", "April", "Maj", "Juni",

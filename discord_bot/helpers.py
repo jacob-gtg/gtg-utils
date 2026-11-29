@@ -1,13 +1,14 @@
-import discord
-import requests
+import discord, requests, logging
 from time import time
 
 USER_AGENT = "gtg-mat-bot-(jacob.borstell@gtg.se)"
 HEADERS = {"User-Agent": USER_AGENT}
 
-GLOBAL_CACHE_TTL = 60 * 10
+GLOBAL_CACHE_TTL = 60 * 60 * 2 # TTL: 2h
 
 def error(msg):
+    # logging.warning(msg)
+
     embed = discord.Embed(
         title="Fel",
         color=discord.Color.blue(),

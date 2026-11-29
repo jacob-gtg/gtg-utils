@@ -1,7 +1,7 @@
 from bs4 import BeautifulSoup
 import traceback
 import discord
-from helpers import error, CachedEndpoint
+from discord_bot.helpers import error, CachedEndpoint
 
 ENDPOINTS = {
     "träffpunkten": CachedEndpoint("https://www.nordrest.se/restaurang/restaurang-traffpunkten/"),
@@ -9,8 +9,6 @@ ENDPOINTS = {
 }
 
 def get_food(resturang: str | None=None, dag_idx: int | None=None) -> discord.Embed:
-    print(dag_idx)
-
     rest = resturang.lower() if (resturang is not None) else "träffpunkten"
     if not (rest in ENDPOINTS):
         return error("Välj en giltig resturang (`träffpunkten`, `höjden`)")
@@ -65,6 +63,3 @@ def get_food(resturang: str | None=None, dag_idx: int | None=None) -> discord.Em
         print(traceback.format_exc())
         return error("Ett fel inträffade när hemsidan skulle tolkas")
 
-
-if __name__ == "__main__":
-    print(get_food("träffpunkten", True))
