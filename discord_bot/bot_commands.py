@@ -1,9 +1,11 @@
-import discord, asyncio, datetime, logging
+import discord, asyncio, logging, os, jwt
 from discord.ext import commands
 from time import time
 from discord_bot import nordrest_scraper, provschema_scraper, helpers
+from datetime import datetime, timedelta, timezone
 
-
+JWT_SECRET = os.getenv("JWT_SECRET")
+ALGORITHM = "HS256"
 
 COOLDOWN = 10
 HELP = """GTG utils
@@ -13,7 +15,7 @@ HELP = """GTG utils
 `?help`: visa hjälp
 `?idag`: visa maten idag på båda resturanger
 `?imorgon`: visa maten imorgon på båda resturanger
-`?dnd`: öppna dnd-planeraren
+`?link`: länka ditt konto och öppna hemsidan
 
 `<resturang>` kan vara `träffpunkten`, `höjden` eller lämnas tomt för träffpunkten
 """
@@ -121,6 +123,18 @@ def init_bot() -> commands.Bot:
         await ctx.message.delete()
         author = ctx.author
         await author.send("Berätta inte för någon...\nhttps://svartamarknaden.borstell.dev/")
+
+    @bot.command()
+    async def link(ctx: discord.ext.commands.Context):
+        payload = {
+            "sub": str(ctx.author.id),
+            "iat": datetime.now(timezone.utc),
+            "exp": datetime.now(timezone.utc) + timedelta(days=3),
+        }
+        token = jwt.encode(payload, JWT_SECRET, algorithm=ALGORITHM)
+        await ctx.author.send(
+            f"Länka ditt konto [här](https://gtgutils.borstell.dev/link/?token={token}) (Upphör om 3 dagar)"
+        )
 
     @bot.command()
     async def help(ctx):

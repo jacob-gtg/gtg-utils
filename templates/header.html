@@ -1,0 +1,16 @@
+	<header>
+		<h1><a href="/">GTG Utils</a></h1>
+
+		<div>
+			<p>
+			{{ login_message }}
+			</p>
+
+			{% if login_message != "Inte inloggad" %}
+			<br>
+			<a href="/logout/">Logga ut</a>
+			{% endif %}
+
+		</div>
+
+	</header>
