@@ -149,9 +149,11 @@ async def dnd_list(payload, login_message):
     await bot.wait_until_ready()
     user: discord.User = await get_user_safely(int(payload["sub"]))
 
+    mutual: list = list(user.mutual_guilds)
+    print(mutual)
+
     dnd_servrar = list(filterfalse(
-        lambda u: not (u.id in db.read().keys()),
-        user.mutual_guilds)
+        lambda u: not (str(u.id) in db.read().keys()), mutual)
     )
 
     return await render_template(
