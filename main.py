@@ -175,8 +175,9 @@ async def dnd_server(gid, payload, login_message):
 
     for day in (today + day_delta * i for i in range(days_num)):
         if not (day.isoformat() in dbl[str(gid)].keys()):
-            dbl[str(gid)][day.isoformat()] = {member.nick: "❓" for member in
-                                              filterfalse(lambda x: x.bot, guild.members)}
+            dbl[str(gid)][day.isoformat()] = {member.nick if member.nick else member.display_name: "❓"
+                                              for member in filterfalse(
+                                            lambda x: x.bot, guild.members)}
 
 
     days = [
