@@ -210,6 +210,9 @@ async def set_status(payload, gid, day):
     guild: discord.Guild = bot.get_guild(int(gid))
     member = guild.get_member(int(payload["sub"]))
     name = member.nick if member.nick else member.display_name
-    dbl[str(gid)][day][name] = request.args.get("status")
+    status = request.args.get("status")
+    if not (status in ["✅", "❓", "❌"]):
+        return redirect(url_for("error", error="Du försökte hacka din jävla jävel"))
+    dbl[str(gid)][day][name] = status
     db.write(dbl)
     return redirect(url_for("dnd_server", gid=gid))

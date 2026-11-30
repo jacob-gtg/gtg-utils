@@ -91,6 +91,10 @@ main {
     opacity: 1;
 }
 
+.status-menu > span {
+    text-decoration: none;
+}
+
 .status-menu > span:hover {
     background-color: #cfcfcf;
 }
