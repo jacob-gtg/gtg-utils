@@ -43,16 +43,14 @@ main {
     display: block;
     position: relative;
 
-    background-color: #e3e3e3;
+    background-color: #f1f1f1;
     border: 2px solid #888888;
 
-    min-height: 10rem;
-    min-width: 8rem;
-
+    min-width: 10rem;
     padding: 0.3rem;
 }
 
-.cal > div * {
+.cal > div p, .cal > div h4 {
     margin: 0;
 }
 
@@ -60,16 +58,39 @@ main {
     grid-column-start: var(--start-col);
 }
 
-.view-on-hover {
-    display: block;
-    position: absolute;
-    bottom: 0;
-    right: 0;
-    padding: 2px;
-    opacity: 0;
-    transition: opacity 100ms ease-in-out;
+.user-status {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
 }
 
-.cal > div:hover > .view-on-hover {
+.cal-item-header {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+.cal-item-header > div > p {
+    font-size: small;
+}
+
+.status-menu {
+    display: block;
+    margin-left: auto;
+    margin-bottom: 4px;
+    border-radius: 4px;
+    background-color: #dcdcdc;
+    width: fit-content;
+    height: fit-content;
+    padding: 4px;
+    transition: opacity 100ms ease-in-out;
+    opacity: 0;
+}
+
+.cal > div:hover .status-menu {
     opacity: 1;
+}
+
+.status-menu > span:hover {
+    background-color: #cfcfcf;
 }

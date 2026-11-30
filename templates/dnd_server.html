@@ -21,9 +21,28 @@
 		<section class="cal">
 			{% for day in days %}
 			<div>
-				<h5>{{ day[1] }}</h5>
-				<p>{{ day[0] }}</p>
-				<div class="view-on-hover">Test</div>
+				<div class="cal-item-header">
+					<div>
+						<h4>{{ day[1] }}</h4>
+						<p>{{ day[0] }}</p>
+					</div>
+
+					<div class="status-menu">
+						<span>✅</span>
+						<span>❓</span>
+						<span>❌</span>
+					</div>
+				</div>
+
+
+				{% for user, status in day[2].items() %}
+				<div class="user-status">
+					<p>{{ user }}</p>
+					<p>{{ status }}</p>
+				</div>
+				{% endfor %}
+
+
 			</div>
 			{% endfor %}
 		</section>

@@ -2,9 +2,9 @@ import os, logging, sys, asyncio, jwt, discord, datetime, db_helpers
 import discord_bot.bot_commands
 from quart import Quart, render_template, request, url_for, redirect
 from functools import wraps
-from itertools import filterfalse, count, islice
+from itertools import filterfalse
 
-DAG_NAMN = ["Nulldag", "Mån", "Tis", "Ons", "Tor", "Fre", "Lör", "Sön"]
+DAG_NAMN = ["Nulldag", "Måndag", "Tisdag", "Onsdag", "Torsdag", "Fredag", "Lördag", "Söndag"]
 
 JWT_SECRET = os.getenv("JWT_SECRET")
 # DEV_MODE = bool(os.getenv("DEV"))
@@ -60,13 +60,6 @@ async def start_bot():
 @app.after_serving
 async def stop_bot():
     await bot.close()
-
-# Fixa cloudflare-caching-bs
-@app.after_request
-async def no_cache_static(response):
-    if request.path.startswith("/static/"):
-        response.headers["Cache-Control"] = "no-store, max-age=0"
-    return response
 
 async def get_user_safely(user_id: int) -> discord.User:
     user = bot.get_user(user_id)
@@ -174,13 +167,24 @@ async def dnd_list(payload, login_message):
 async def dnd_server(gid, payload, login_message):
     await bot.wait_until_ready()
 
+    dbl = db.read()
+    guild: discord.Guild = bot.get_guild(int(gid))
     today = datetime.date.today()
     day_delta = datetime.timedelta(days=1)
-    days = islice(
-        ((x, DAG_NAMN[x.isocalendar().weekday])
-         for x in (today + day_delta * i for i in count())),
-        14
-    )
+    days_num = 14
+
+    for day in (today + day_delta * i for i in range(days_num)):
+        if not (day.isoformat() in dbl[str(gid)].keys()):
+            dbl[str(gid)][day.isoformat()] = {member.name: "❓" for member in
+                                              filterfalse(lambda x: x.bot, guild.members)}
+
+
+    days = [
+        (x, DAG_NAMN[x.isocalendar().weekday], dbl[str(gid)][x.isoformat()])
+         for x in (today + day_delta * i for i in range(days_num))
+    ]
+
+    db.write(dbl)
 
     return await render_template(
         "dnd_server.html",
