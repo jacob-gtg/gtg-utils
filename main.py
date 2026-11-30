@@ -174,12 +174,18 @@ async def dnd_server(gid, payload, login_message):
     today = datetime.date.today()
     day_delta = datetime.timedelta(days=1)
     days_num = 14
+    uid = payload["sub"]
+    my_status = None
 
     for day in (today + day_delta * i for i in range(days_num)):
         if not (day.isoformat() in dbl[str(gid)].keys()):
             dbl[str(gid)][day.isoformat()] = {member.nick if member.nick else member.display_name: "❓"
                                               for member in filterfalse(
                                             lambda x: x.bot, guild.members)}
+
+        #for member in filterfalse(lambda x: x.bot, guild.members):
+        #    if str(member.id) == uid:
+        #        my_statusdbl[str(gid)][day.isoformat()][member.nick if member.nick else member.display_name]
 
 
     days = [
@@ -194,4 +200,16 @@ async def dnd_server(gid, payload, login_message):
         login_message=login_message,
         days=days,
         start_col = today.isocalendar().weekday,
+        gid=gid
     )
+
+@app.route("/dnd/<string:gid>/set_status/<string:day>/")
+@requires_auth
+async def set_status(payload, gid, day):
+    dbl = db.read()
+    guild: discord.Guild = bot.get_guild(int(gid))
+    member = guild.get_member(int(payload["sub"]))
+    name = member.nick if member.nick else member.display_name
+    dbl[str(gid)][day][name] = request.args.get("status")
+    db.write(dbl)
+    return redirect(url_for("dnd_server", gid=gid))
