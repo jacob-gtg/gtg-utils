@@ -150,7 +150,7 @@ async def dnd_list(payload, login_message):
     user: discord.User = await get_user_safely(int(payload["sub"]))
 
     dnd_servrar = list(filterfalse(
-        lambda u: not (str(user.mutual_guilds[0].id) in db.read().keys()),
+        lambda u: not ([str(x.id) for x in user.mutual_guilds] in db.read().keys()),
         user.mutual_guilds)
     )
 
