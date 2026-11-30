@@ -173,7 +173,7 @@ async def dnd_server(gid, payload, login_message):
     guild: discord.Guild = bot.get_guild(int(gid))
     today = datetime.date.today()
     day_delta = datetime.timedelta(days=1)
-    days_num = 14
+    days_num = 28
     uid = payload["sub"]
     my_status = None
 
