@@ -7,7 +7,6 @@ from itertools import filterfalse
 DAG_NAMN = ["Nulldag", "Måndag", "Tisdag", "Onsdag", "Torsdag", "Fredag", "Lördag", "Söndag"]
 
 JWT_SECRET = os.getenv("JWT_SECRET")
-# DEV_MODE = bool(os.getenv("DEV"))
 ALGORITHM = "HS256"
 
 logging.basicConfig(

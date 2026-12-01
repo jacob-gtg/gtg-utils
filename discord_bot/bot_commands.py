@@ -1,11 +1,9 @@
-import discord, asyncio, logging, os, jwt, db_helpers
+import discord, asyncio, logging, db_helpers, key_utils
 from discord.ext import commands
 from time import time
 from discord_bot import nordrest_scraper, provschema_scraper, helpers
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 
-JWT_SECRET = os.getenv("JWT_SECRET")
-ALGORITHM = "HS256"
 db = db_helpers.init_db()
 
 COOLDOWN = 10
@@ -131,12 +129,7 @@ def init_bot() -> commands.Bot:
 
     @bot.command()
     async def link(ctx: discord.ext.commands.Context):
-        payload = {
-            "sub": str(ctx.author.id),
-            "iat": datetime.now(timezone.utc),
-            "exp": datetime.now(timezone.utc) + timedelta(days=7),
-        }
-        token = jwt.encode(payload, JWT_SECRET, algorithm=ALGORITHM)
+        token = key_utils.make_jwt(ctx.author.id, timedelta(days=7))
         await ctx.author.send(
             f"Länka ditt konto [här](https://gtg-utils-production.up.railway.app/link/?token={token}) (Upphör om 7 dagar)"
         )

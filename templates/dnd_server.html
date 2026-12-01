@@ -37,7 +37,10 @@
 
 				{% for user, status in day[2].items() %}
 				<div class="user-status">
-					<p>{{ user }}</p>
+					<div>
+						<p> {{ user }}</p>
+						<img src="{{ img_url }}">
+					</div>
 					<p>{{ status }}</p>
 				</div>
 				{% endfor %}
