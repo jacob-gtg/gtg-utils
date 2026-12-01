@@ -36,12 +36,14 @@
 
 
 				{% for user, status in day[2].items() %}
+				{% if user in day[3] %}
 				<div class="user-status">
 					<img src="{{ day[4][user] }}">
 					<p class="username"> {{ day[3][user] }}</p>
 					<span></span>
 					<p>{{ status }}</p>
 				</div>
+				{% endif %}
 				{% endfor %}
 
 
