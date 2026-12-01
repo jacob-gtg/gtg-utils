@@ -210,6 +210,6 @@ async def set_status(payload, gid, day):
     status = request.args.get("status")
     if not (status in ["✅", "❓", "❌"]):
         return redirect(url_for("error", error="Du försökte hacka din jävla jävel"))
-    dbl[str(gid)]["day-statuses"][day][str(payload["sub"])] = status
+    dbl["day-statuses"][str(gid)][day][str(payload["sub"])] = status
     db.write(dbl)
     return redirect(url_for("dnd_server", gid=gid))
