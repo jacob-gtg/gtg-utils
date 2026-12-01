@@ -71,7 +71,17 @@ main {
 .user-status {
     display: flex;
     flex-direction: row;
-    justify-content: space-between;
+    align-items: center;
+}
+
+.user-status > span {
+    width: 1fr;
+    flex-grow: 1;
+}
+
+.user-status > img {
+    height: 1.3rem;
+    width: 1.3rem;
 }
 
 .cal-item-header {

@@ -144,10 +144,10 @@ def init_bot() -> commands.Bot:
             return
         gid = ctx.guild.id
         dbl = db.read()
-        if str(gid) in dbl.keys():
+        if str(gid) in dbl["day-statuses"]:
             await ctx.send(embed=helpers.error("Denna server är redan en DnD-server!"))
             return
-        dbl[str(gid)] = {}
+        dbl["day-statuses"][str(gid)] = {}
         db.write(dbl)
         await ctx.send("DnD initialiserades i denna server!")
 
@@ -165,10 +165,10 @@ def init_bot() -> commands.Bot:
             return
         gid = ctx.guild.id
         dbl = db.read()
-        if not (str(gid) in dbl.keys()):
+        if not (str(gid) in dbl["day-statuses"]):
             await ctx.send(embed=helpers.error("Denna server är inte en DnD-server!"))
             return
-        del dbl[str(gid)]
+        del dbl["day-statuses"][str(gid)]
         db.write(dbl)
         await ctx.send("DnD avslutades i denna server!")
 

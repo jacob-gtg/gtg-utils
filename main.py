@@ -147,12 +147,10 @@ async def logout():
 async def dnd_list(payload, login_message):
     await bot.wait_until_ready()
     user: discord.User = await get_user_safely(int(payload["sub"]))
-
     mutual: list = list(user.mutual_guilds)
-    print(mutual)
 
     dnd_servrar = list(filterfalse(
-        lambda u: not (str(u.id) in db.read().keys()), mutual)
+        lambda u: not (str(u.id) in db.read()["day-statuses"]), mutual)
     )
 
     return await render_template(
@@ -176,19 +174,22 @@ async def dnd_server(gid, payload, login_message):
     uid = payload["sub"]
     my_status = None
 
+    # Skapa nya dagar
     for day in (today + day_delta * i for i in range(days_num)):
-        if not (day.isoformat() in dbl[str(gid)].keys()):
-            dbl[str(gid)][day.isoformat()] = {member.nick if member.nick else member.display_name: "❓"
-                                              for member in filterfalse(
-                                            lambda x: x.bot, guild.members)}
-
-        #for member in filterfalse(lambda x: x.bot, guild.members):
-        #    if str(member.id) == uid:
-        #        my_statusdbl[str(gid)][day.isoformat()][member.nick if member.nick else member.display_name]
-
+        if not (day.isoformat() in dbl["day-statuses"][str(gid)]):
+            dbl["day-statuses"][str(gid)][day.isoformat()] = {}
+        for member in guild.members:
+            if member.bot: continue
+            if not (str(member.id) in dbl["day-statuses"][str(gid)][day.isoformat()]):
+                dbl["day-statuses"][str(gid)][day.isoformat()][str(member.id)] =  "❓"
 
     days = [
-        (x, DAG_NAMN[x.isocalendar().weekday], dbl[str(gid)][x.isoformat()])
+        (x,
+         DAG_NAMN[x.isocalendar().weekday],
+         dbl["day-statuses"][str(gid)][x.isoformat()],
+         {str(member.id): (member.nick if member.nick else member.display_name) for member in guild.members},
+         {str(member.id): member.display_avatar.url for member in guild.members},
+         )
          for x in (today + day_delta * i for i in range(days_num))
     ]
 
@@ -206,12 +207,9 @@ async def dnd_server(gid, payload, login_message):
 @requires_auth
 async def set_status(payload, gid, day):
     dbl = db.read()
-    guild: discord.Guild = bot.get_guild(int(gid))
-    member = guild.get_member(int(payload["sub"]))
-    name = member.nick if member.nick else member.display_name
     status = request.args.get("status")
     if not (status in ["✅", "❓", "❌"]):
         return redirect(url_for("error", error="Du försökte hacka din jävla jävel"))
-    dbl[str(gid)][day][name] = status
+    dbl[str(gid)]["day-statuses"][day][str(payload["sub"])] = status
     db.write(dbl)
     return redirect(url_for("dnd_server", gid=gid))
