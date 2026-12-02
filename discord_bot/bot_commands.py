@@ -216,7 +216,7 @@ def init_bot() -> commands.Bot:
                 await u.send(f"Du har inte svarat på hurvida du kan spela DnD " + \
                              f"{DAG_NAMN[day.isocalendar().weekday]} den {day.isoformat()}. " + \
                              f"Svara [här](https://gtg-utils-production.up.railway.app/link/?token={token}). \n" + \
-                             f"-# Efterfrågades av {u.nick if u.nick else u.display_name}")
+                             f"-# Efterfrågades av {ctx.author.nick if ctx.author.nick else ctx.author.display_name}")
 
         await ctx.send(f"Bad om svar av {str(count)} medlämmar.")
 
