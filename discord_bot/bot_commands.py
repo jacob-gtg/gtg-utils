@@ -211,7 +211,7 @@ def init_bot() -> commands.Bot:
                 u = ctx.guild.get_member(int(uid))
                 if u is None: continue
                 if u.bot: continue
-                token = key_utils.make_jwt(ctx.author.id, timedelta(days=7))
+                token = key_utils.make_jwt(u.id, timedelta(days=7))
                 count += 1
                 await u.send(f"Du har inte svarat på hurvida du kan spela DnD " + \
                              f"{DAG_NAMN[day.isocalendar().weekday]} den {day.isoformat()}. " + \
