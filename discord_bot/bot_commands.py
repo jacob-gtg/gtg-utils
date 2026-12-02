@@ -213,7 +213,7 @@ def init_bot() -> commands.Bot:
                 if u.bot: continue
                 token = key_utils.make_jwt(ctx.author.id, timedelta(days=7))
                 count += 1
-                await u.send(f"Du har inte svarat på hurvida din kan spela DnD " + \
+                await u.send(f"Du har inte svarat på hurvida du kan spela DnD " + \
                              f"{DAG_NAMN[day.isocalendar().weekday]} den {day.isoformat()}. " + \
                              f"Svara [här](https://gtg-utils-production.up.railway.app/link/?token={token}). \n" + \
                              f"-# Efterfrågades av {u.nick if u.nick else u.display_name}")
