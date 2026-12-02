@@ -2,7 +2,8 @@ import discord, asyncio, logging, db_helpers, key_utils
 from discord.ext import commands
 from time import time
 from discord_bot import nordrest_scraper, provschema_scraper, helpers
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, date
+DAG_NAMN = ["Nulldag", "Måndag", "Tisdag", "Onsdag", "Torsdag", "Fredag", "Lördag", "Söndag"]
 
 db = db_helpers.init_db()
 
@@ -176,6 +177,47 @@ def init_bot() -> commands.Bot:
     async def avsluta_dnd_error(ctx, error):
         if isinstance(error, commands.CheckFailure):
             await ctx.send(embed=helpers.error("Du har inte admin!"))
+
+    @bot.command()
+    async def be_om_svar(ctx: discord.ext.commands.Context, day_: str):
+        if not ctx.guild:
+            await ctx.send(embed=helpers.error("Skicka medelandet i en server!"))
+            return
+        if await cooldown(ctx): return
+        try:
+            day = date.fromisoformat(day_)
+        except ValueError:
+            await ctx.send(embed=helpers.error("Ogiltigt datumsformat (ska vara yyyy-mm-dd)"))
+            return
+        gid = ctx.guild.id
+        dbl = db.read()
+        if not (str(gid) in dbl["day-statuses"]):
+            await ctx.send(embed=helpers.error("Denna server är inte en DnD-server!"))
+            return
+        server = dbl["day-statuses"][str(gid)]
+        if not (day.isoformat() in server):
+            await ctx.send(embed=helpers.error("Dagen existerar inte i tidsplaneraren"))
+            return
+
+        if day < date.today():
+            await ctx.send(embed=helpers.error("Dagen har redan inträffat"))
+            return
+
+        count = 0
+
+        for uid, status in dbl["day-statuses"][str(gid)][day.isoformat()].items():
+            if status == "❓":
+                u = ctx.guild.get_member(int(uid))
+                if u is None: continue
+                if u.bot: continue
+                token = key_utils.make_jwt(ctx.author.id, timedelta(days=7))
+                count += 1
+                await u.send(f"Du har inte svarat på hurvida din kan spela DnD " + \
+                             f"{DAG_NAMN[day.isocalendar().weekday]} den {day.isoformat()}. " + \
+                             f"Svara [här](https://gtg-utils-production.up.railway.app/link/?token={token}). \n" + \
+                             f"-# Efterfrågades av {u.nick if u.nick else u.display_name}")
+
+        await ctx.send(f"Bad om svar av {str(count)} medlämmar.")
 
 
     @bot.command()

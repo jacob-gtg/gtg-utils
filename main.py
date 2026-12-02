@@ -4,8 +4,6 @@ from quart import Quart, render_template, request, url_for, redirect
 from functools import wraps
 from itertools import filterfalse
 
-DAG_NAMN = ["Nulldag", "Måndag", "Tisdag", "Onsdag", "Torsdag", "Fredag", "Lördag", "Söndag"]
-
 JWT_SECRET = os.getenv("JWT_SECRET")
 ALGORITHM = "HS256"
 
@@ -185,7 +183,7 @@ async def dnd_server(gid, payload, login_message):
 
     days = [
         (x,
-         DAG_NAMN[x.isocalendar().weekday],
+         discord_bot.bot_commands.DAG_NAMN[x.isocalendar().weekday],
          dbl["day-statuses"][str(gid)][x.isoformat()],
          {str(member.id): (member.nick if member.nick else member.display_name) for member in guild.members},
          {str(member.id): member.display_avatar.url for member in guild.members},
