@@ -9,10 +9,12 @@ def is_capitalist(message: str) -> float:
             questions={
                 "is_capitalist": {
                     "type": "noul",
-                    "instructions": "Determine if the given message contains a pro-capitalism stance",
+                    "instructions": "Determine the political views of the given message",
                     "criteria": {
-                        "true": "The message contains a pro-capitalism stance",
-                        "false": "The message has neutral or negative views towards capitalism",
+                        "true": "The message contains a pro-capitalism stance, \
+                        encourages accumulation of wealth, or suggest far-right ideas",
+                        "false": "The message has neutral or negative views towards capitalism, \
+                                 accumulation of wealth, or far-right ideas",
                     },
                 },
             },
@@ -21,5 +23,5 @@ def is_capitalist(message: str) -> float:
         return res.answers["is_capitalist"].noul
 
 if __name__ == "__main__":
-    prob = is_capitalist("Staten behöver ha mindre kontroll över ekonomin")
+    prob = is_capitalist("Staten behöver ha mindreS kontroll över ekonomin")
     print(prob)

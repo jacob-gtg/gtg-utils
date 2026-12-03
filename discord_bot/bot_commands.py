@@ -231,7 +231,7 @@ def init_bot() -> commands.Bot:
         global last_ai_command
 
         if not ctx.message.reference:
-            await ctx.send("Du måste svara på ett medelande för att använda medelandet")
+            await ctx.send("Du måste svara på ett medelande för att använda kommandot")
             return
 
         if (time() - last_ai_command) < AI_COOLDOWN:
