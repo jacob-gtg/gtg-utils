@@ -28,7 +28,7 @@ last_command = 0
 last_ai_command = 0
 
 COOLDOWN = 10
-AI_COOLDOWN = 20
+AI_COOLDOWN = 60
 
 def init_bot() -> commands.Bot:
     intents = discord.Intents.default()
