@@ -1,13 +1,13 @@
 import discord, asyncio, logging, db_helpers, key_utils
 from discord.ext import commands
 from time import time
-from discord_bot import nordrest_scraper, provschema_scraper, helpers
+from discord_bot import nordrest_scraper, provschema_scraper, helpers, ai_utils
 from datetime import datetime, timedelta, date
 DAG_NAMN = ["Nulldag", "Måndag", "Tisdag", "Onsdag", "Torsdag", "Fredag", "Lördag", "Söndag"]
 
 db = db_helpers.init_db()
 
-COOLDOWN = 10
+
 HELP = """GTG utils
 `?mat <resturang>`: visa maten på en viss resturang
 `?meny <resturang>`: visa veckans meny för en resturang
@@ -24,6 +24,10 @@ HELP = """GTG utils
 """
 
 last_command = 0
+last_ai_command = 0
+
+COOLDOWN = 10
+AI_COOLDOWN = 2 * 60
 
 def init_bot() -> commands.Bot:
     intents = discord.Intents.default()
@@ -219,6 +223,29 @@ def init_bot() -> commands.Bot:
                              f"-# Efterfrågades av {ctx.author.nick if ctx.author.nick else ctx.author.display_name}")
 
         await ctx.send(f"Bad om svar av {str(count)} medlämmar.")
+
+
+    @bot.command()
+    async def propaganda(ctx: discord.ext.commands.Context):
+        global last_ai_command
+
+        if not ctx.message.reference:
+            await ctx.send("Du måste svara på ett medelande för att använda medelandet")
+            return
+
+        if (time() - last_ai_command) < AI_COOLDOWN:
+            await ctx.send(f"Spamma inte komandot! (vänta {str(int(AI_COOLDOWN + last_ai_command - time()))} sekunder)")
+            return
+        last_ai_command = time()
+
+        message = ctx.message.reference.resolved.content
+
+        prob = (await asyncio.gather(asyncio.to_thread(ai_utils.is_capitalist, message)))[0]
+        if prob > 0.6:
+            await ctx.send(f"Detta är kapitalistisk propaganda! ({str(round(prob * 100, 1))}% kapitalism)")
+            await ctx.message.reference.resolved.delete()
+        else:
+            await ctx.send(f"Detta är objektiv sanning! ({str(round(prob * 100, 1))}% kapitalism)")
 
 
     @bot.command()
