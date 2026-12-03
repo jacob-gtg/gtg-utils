@@ -79,7 +79,7 @@ def init_bot() -> commands.Bot:
     async def idag(ctx):
         if await cooldown(ctx): return
 
-        dag = datetime.datetime.now().isocalendar().weekday
+        dag = datetime.now().isocalendar().weekday
         if dag > 5: # det är helg
             await ctx.send(embed=helpers.error("Idag är inte en arbetsdag"))
             return
@@ -94,7 +94,7 @@ def init_bot() -> commands.Bot:
     async def imorgon(ctx):
         if await cooldown(ctx): return
 
-        dag = datetime.datetime.now().isocalendar().weekday  # vi subtraherar inte
+        dag = datetime.now().isocalendar().weekday  # vi subtraherar inte
         if dag > 4:
             await ctx.send(embed=helpers.error("Imorgon är inte en arbetsdag"))
             return
