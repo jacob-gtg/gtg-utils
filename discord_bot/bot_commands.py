@@ -19,6 +19,7 @@ HELP = """GTG utils
 `?starta_dnd` : gör en vanlig server till en DnD-server (admin)
 `?avsluta_dnd` : gör en DnD-server till en vanlig server (admin)
 `?be_om_svar <datum>` : be alla vars status är okänd en viss dag om ett svar
+`?propaganda` : kolla om något är propaganda
 
 `<resturang>` kan vara `träffpunkten`, `höjden` eller lämnas tomt för träffpunkten
 """
