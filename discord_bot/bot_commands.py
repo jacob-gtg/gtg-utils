@@ -226,7 +226,7 @@ def init_bot() -> commands.Bot:
         await ctx.send(f"Bad om svar av {str(count)} medlämmar.")
 
 
-    @bot.command()
+    """@bot.command()
     async def propaganda(ctx: discord.ext.commands.Context):
         global last_ai_command
 
@@ -247,6 +247,11 @@ def init_bot() -> commands.Bot:
             await ctx.message.reference.resolved.delete()
         else:
             await ctx.send(f"Detta är objektiv sanning! ({str(round(prob * 100, 1))}% kapitalism)")
+    """
+
+    @bot.command()
+    async def är_emil_värdefull(ctx):
+        await ctx.send("Ja.")
 
 
     @bot.command()
