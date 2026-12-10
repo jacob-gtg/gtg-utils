@@ -135,6 +135,12 @@ def init_bot() -> commands.Bot:
         await author.send("Berätta inte för någon...\nhttps://svartamarknaden.borstell.dev/")
 
     @bot.command()
+    async def edvinsschenanigans(ctx: discord.ext.commands.Context):
+        await ctx.message.delete()
+        author = ctx.author
+        await author.send("Gå och dö, https://edvinshemsida.cv/")
+
+    @bot.command()
     async def link(ctx: discord.ext.commands.Context):
         token = key_utils.make_jwt(ctx.author.id, timedelta(days=7))
         await ctx.author.send(
