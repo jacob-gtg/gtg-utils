@@ -25,7 +25,7 @@ HELP = """GTG utils
 """
 
 last_command = 0
-COOLDOWN = 10
+COOLDOWN = 5
 
 def init_bot() -> commands.Bot:
     intents = discord.Intents.default()
@@ -47,9 +47,9 @@ def init_bot() -> commands.Bot:
     async def on_ready():
         logging.info(f'Logged in! ({bot.user})')
 
-    async def cooldown(ctx: discord.ext.commands.Context) -> bool:
+    async def cooldown(ctx: discord.ext.commands.Context, tvinga_commands=True) -> bool:
         global last_command
-        if ctx.channel.name != "commands":
+        if ctx.channel.name != "commands" and tvinga_commands:
             await ctx.send("Kör kommandot i #commands istället")
             return True
 
@@ -231,7 +231,7 @@ def init_bot() -> commands.Bot:
 
     @bot.command()
     async def propaganda(ctx: discord.ext.commands.Context):
-        if await cooldown(ctx): return
+        if await cooldown(ctx, tvinga_commands=False): return
 
         if not ctx.message.reference:
             await ctx.send("Du måste svara på ett medelande för att använda kommandot")
