@@ -25,10 +25,7 @@ HELP = """GTG utils
 """
 
 last_command = 0
-last_ai_command = 0
-
 COOLDOWN = 10
-AI_COOLDOWN = 20
 
 def init_bot() -> commands.Bot:
     intents = discord.Intents.default()
@@ -232,28 +229,17 @@ def init_bot() -> commands.Bot:
         await ctx.send(f"Bad om svar av {str(count)} medlämmar.")
 
 
-    """@bot.command()
+    @bot.command()
     async def propaganda(ctx: discord.ext.commands.Context):
-        global last_ai_command
+        if await cooldown(ctx): return
 
         if not ctx.message.reference:
             await ctx.send("Du måste svara på ett medelande för att använda kommandot")
             return
 
-        if (time() - last_ai_command) < AI_COOLDOWN:
-            await ctx.send(f"Spamma inte komandot! (vänta {str(int(AI_COOLDOWN + last_ai_command - time()))} sekunder)")
-            return
-        last_ai_command = time()
-
         message = ctx.message.reference.resolved.content
-
-        prob = (await asyncio.gather(asyncio.to_thread(ai_utils.is_capitalist, message)))[0]
-        if prob > 0.6:
-            await ctx.send(f"Detta är kapitalistisk propaganda! ({str(round(prob * 100, 1))}% kapitalism)")
-            await ctx.message.reference.resolved.delete()
-        else:
-            await ctx.send(f"Detta är objektiv sanning! ({str(round(prob * 100, 1))}% kapitalism)")
-    """
+        resp = (await asyncio.gather(asyncio.to_thread(ai_utils.classify_message, message)))[0]
+        await ctx.send(resp)
 
     @bot.command()
     async def är_emil_värdefull(ctx):
