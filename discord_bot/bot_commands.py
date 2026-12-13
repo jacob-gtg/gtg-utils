@@ -3,6 +3,8 @@ from discord.ext import commands
 from time import time
 from discord_bot import nordrest_scraper, provschema_scraper, helpers, ai_utils
 from datetime import datetime, timedelta, date
+from typing import Literal
+
 DAG_NAMN = ["Nulldag", "Måndag", "Tisdag", "Onsdag", "Torsdag", "Fredag", "Lördag", "Söndag"]
 
 db = db_helpers.init_db()
@@ -46,6 +48,8 @@ def init_bot() -> commands.Bot:
     @bot.event
     async def on_ready():
         logging.info(f'Logged in! ({bot.user})')
+        synced = await bot.tree.sync()
+        print(f"Synced {len(synced)} command(s)")
 
     async def cooldown(ctx: discord.ext.commands.Context, tvinga_commands=True) -> bool:
         global last_command
@@ -228,6 +232,15 @@ def init_bot() -> commands.Bot:
 
         await ctx.send(f"Bad om svar av {str(count)} medlämmar.")
 
+    async def _analysera_propaganda(message: discord.Message):
+        if message.thread is None:
+            thread = await message.create_thread(name="Politisk Analys")
+        else:
+            thread = message.thread
+
+        resp = (await asyncio.gather(asyncio.to_thread(ai_utils.classify_message, message.content)))[0]
+        await thread.send(resp)
+
 
     @bot.command()
     async def propaganda(ctx: discord.ext.commands.Context):
@@ -237,20 +250,29 @@ def init_bot() -> commands.Bot:
             await ctx.send("Du måste svara på ett medelande för att använda kommandot")
             return
 
-        message = ctx.message.reference.resolved
-        assert isinstance(message, discord.Message)
-        if message.thread is None:
-            thread = await message.create_thread(name="Politisk Analys")
-        else:
-            thread = message.thread
-
-        resp = (await asyncio.gather(asyncio.to_thread(ai_utils.classify_message, message.content)))[0]
-        await thread.send(resp)
         await ctx.message.delete()
+        assert isinstance(ctx.message.reference.resolved, discord.Message)
+        await _analysera_propaganda(ctx.message.reference.resolved)
 
-    @bot.command()
-    async def är_emil_värdefull(ctx):
-        await ctx.send("Ja.")
+    @bot.tree.context_menu(name="Propaganda")
+    async def quote_message(interaction: discord.Interaction, message: discord.Message):
+        await interaction.response.defer(ephemeral=True)
+        await _analysera_propaganda(message)
+        await interaction.delete_original_response()
+
+    @bot.tree.command(name="timeout_duell", description="Utmana någon till en timeout-duell")
+    async def timeout_duell(
+            interaction: discord.Interaction,
+            member: discord.Member,
+            tid: Literal["30s", "1m", "2m", "5m", "10m"]
+    ):
+        resp: discord.InteractionCallbackResponse = await interaction.response.send_message(
+            f"{interaction.user.mention} har utmanat {member.mention} till en timeout-duell!\n" +
+            f"Förloraren blir timeoutad {tid}. Acceptera genom att reagera med :white_check_mark:! (WIP)"
+        )
+
+        assert isinstance(resp.resource, discord.InteractionMessage)
+        await resp.resource.add_reaction("✅")
 
 
     @bot.command()
