@@ -237,9 +237,16 @@ def init_bot() -> commands.Bot:
             await ctx.send("Du måste svara på ett medelande för att använda kommandot")
             return
 
-        message = ctx.message.reference.resolved.content
-        resp = (await asyncio.gather(asyncio.to_thread(ai_utils.classify_message, message)))[0]
-        await ctx.send(resp)
+        message = ctx.message.reference.resolved
+        assert isinstance(message, discord.Message)
+        if message.thread is None:
+            thread = await message.create_thread(name="Politisk Analys")
+        else:
+            thread = message.thread
+
+        resp = (await asyncio.gather(asyncio.to_thread(ai_utils.classify_message, message.content)))[0]
+        await thread.send(resp)
+        await ctx.message.delete()
 
     @bot.command()
     async def är_emil_värdefull(ctx):
