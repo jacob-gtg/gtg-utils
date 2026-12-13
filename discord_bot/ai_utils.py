@@ -46,7 +46,7 @@ def classify_message(msg: str):
     fact_probabilities: dict[str, float] = response_json["answers"]["factuality"]["probabilities"]
     communism_score: int = round((response_json["answers"]["political_views"]["score"] - 1) * 100)
 
-    def pb(x): return  ("#" * round(x * 18)) + (" " * (18 - round(x * 18))) + \
+    def pb(x): return  ("#" * round(x * 16)) + (" " * (16 - round(x * 16))) + \
                    f" ({str(round(x * 100)).rjust(3)}%)"
 
     return_msg = f"""
@@ -56,10 +56,10 @@ def classify_message(msg: str):
     Osanning: {pb(fact_probabilities["misinformation"])}
 
     Komunism-score: {str(communism_score)}
-    -----------------------------------
-    -100    -50      0       50     100
-    Kapitalist    Neutral     Kommunist
-    {" " * round((communism_score + 100) * 34 / 200)}↑
+    ---------------------------------
+    -100    -50     0      50     100
+    Kapitalist   Neutral    Kommunist
+    {" " * round((communism_score + 100) * 32 / 200)}↑
     ```"""
 
     # Ta bort indent
