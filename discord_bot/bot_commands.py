@@ -241,18 +241,9 @@ def init_bot() -> commands.Bot:
         resp = (await asyncio.gather(asyncio.to_thread(ai_utils.classify_message, message.content)))[0]
         await thread.send(resp)
 
-
     @bot.command()
     async def propaganda(ctx: discord.ext.commands.Context):
-        if await cooldown(ctx, tvinga_commands=False): return
-
-        if not ctx.message.reference:
-            await ctx.send("Du måste svara på ett medelande för att använda kommandot")
-            return
-
-        await ctx.message.delete()
-        assert isinstance(ctx.message.reference.resolved, discord.Message)
-        await _analysera_propaganda(ctx.message.reference.resolved)
+        await ctx.send("Använd `Högerklick > Appar > GTD > Propaganda` istället")
 
     @bot.tree.context_menu(name="Propaganda")
     async def quote_message(interaction: discord.Interaction, message: discord.Message):
