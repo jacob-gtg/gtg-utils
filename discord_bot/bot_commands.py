@@ -1,9 +1,10 @@
-import discord, asyncio, logging, db_helpers, key_utils
+import discord, asyncio, logging, db_helpers, key_utils, random
 from discord.ext import commands
 from time import time
 from discord_bot import nordrest_scraper, provschema_scraper, helpers, ai_utils
 from datetime import datetime, timedelta, date
-from typing import Literal
+from typing import Literal, Any
+from collections.abc import Callable, Iterable
 
 DAG_NAMN = ["Nulldag", "Måndag", "Tisdag", "Onsdag", "Torsdag", "Fredag", "Lördag", "Söndag"]
 
@@ -29,8 +30,14 @@ HELP = """GTG utils
 last_command = 0
 COOLDOWN = 5
 
+def find_first(l: Iterable, p: Callable[..., bool]) -> Any:
+    for item in l:
+        if p(item): return item
+    return None
+
+
 def init_bot() -> commands.Bot:
-    intents = discord.Intents.default()
+    intents: discord.Intents = discord.Intents.default()
     intents.message_content = True
     intents.members = True
 
@@ -47,9 +54,42 @@ def init_bot() -> commands.Bot:
 
     @bot.event
     async def on_ready():
-        logging.info(f'Logged in! ({bot.user})')
+        logging.info(f"Logged in! ({bot.user})")
         synced = await bot.tree.sync()
-        print(f"Synced {len(synced)} command(s)")
+        logging.info(f"Synced {len(synced)} command(s)")
+
+    @bot.event
+    async def on_reaction_add(reaction: discord.Reaction, user):
+        if not ("Acceptera genom att reagera med" in reaction.message.content): return
+
+        mentioned_users: list[discord.Member] = reaction.message.mentions
+        reaction = find_first(
+            reaction.message.reactions,
+            lambda r: r.emoji == "✅"
+        )
+        if reaction is None: return
+        assert isinstance(reaction, discord.Reaction)
+
+        if not (set(mentioned_users).issubset(
+                set(
+                    [x async for x in reaction.users()]
+                )
+        )): return
+
+        timeout_time_ = find_first(["30s", "1m", "2m", "5m", "10m"], lambda x: x in reaction.message.content)
+        timeout_time = {
+            "30s": timedelta(seconds=30),
+            "1m": timedelta(minutes=1),
+            "2m": timedelta(minutes=2),
+            "5m": timedelta(minutes=5),
+            "10m": timedelta(minutes=10),
+        }[timeout_time_]
+
+        unlucky_user: discord.Member = random.choice(mentioned_users)
+        await unlucky_user.timeout(timeout_time, reason="Förlorade en timeout-duell")
+        await reaction.message.reply(
+            f"{unlucky_user.mention} förlorade timeout-duellen och blir timeoutad {timeout_time}"
+        )
 
     async def cooldown(ctx: discord.ext.commands.Context, tvinga_commands=True) -> bool:
         global last_command
@@ -141,12 +181,17 @@ def init_bot() -> commands.Bot:
         author = ctx.author
         await author.send("Gå och dö, https://edvinshemsida.cv/")
 
-    @bot.command()
-    async def link(ctx: discord.ext.commands.Context):
-        token = key_utils.make_jwt(ctx.author.id, timedelta(days=7))
-        await ctx.author.send(
-            f"Länka ditt konto [här](https://gtg-utils-production.up.railway.app/link/?token={token}) (Upphör om 7 dagar)"
+    @bot.tree.command(name="link", description="Länka dit konto")
+    async def link(interaction: discord.Interaction):
+        await interaction.response.defer(ephemeral=True)
+
+        token = key_utils.make_jwt(interaction.message.author.id, timedelta(days=7))
+        await interaction.message.author.send(
+            f"Länka ditt konto [här](https://gtg-utils-production.up.railway.app/link/?token={token}) \
+             (Upphör om 7 dagar)"
         )
+
+        await interaction.delete_original_response()
 
     # DnD
 
@@ -259,12 +304,11 @@ def init_bot() -> commands.Bot:
     ):
         resp: discord.InteractionCallbackResponse = await interaction.response.send_message(
             f"{interaction.user.mention} har utmanat {member.mention} till en timeout-duell!\n" +
-            f"Förloraren blir timeoutad {tid}. Acceptera genom att reagera med :white_check_mark:! (WIP)"
+            f"Förloraren blir timeoutad {tid}. Acceptera genom att reagera med :white_check_mark:!"
         )
 
         assert isinstance(resp.resource, discord.InteractionMessage)
         await resp.resource.add_reaction("✅")
-
 
     @bot.command()
     async def help(ctx):
