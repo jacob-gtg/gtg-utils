@@ -86,10 +86,14 @@ def init_bot() -> commands.Bot:
         }[timeout_time_]
 
         unlucky_user: discord.Member = random.choice(mentioned_users)
-        await unlucky_user.timeout(timeout_time, reason="Förlorade en timeout-duell")
         await reaction.message.reply(
-            f"{unlucky_user.mention} förlorade timeout-duellen och blir timeoutad {timeout_time}"
+            f"{unlucky_user.mention} förlorade timeout-duellen och blir timeoutad {timeout_time_}"
         )
+        try:
+            await unlucky_user.timeout(timeout_time, reason="Förlorade en timeout-duell")
+        except discord.Forbidden:
+            await reaction.message.channel.send("Nvm, grabben är admin")
+
 
     async def cooldown(ctx: discord.ext.commands.Context, tvinga_commands=True) -> bool:
         global last_command
@@ -302,6 +306,12 @@ def init_bot() -> commands.Bot:
             member: discord.Member,
             tid: Literal["30s", "1m", "2m", "5m", "10m"]
     ):
+        if member.id == bot.user.id:
+            await interaction.response.send_message(
+                f"{interaction.user.mention} försökte utmana mig till en timeout-duell, " +
+                "vem tror du att du är :skull:"
+            )
+
         resp: discord.InteractionCallbackResponse = await interaction.response.send_message(
             f"{interaction.user.mention} har utmanat {member.mention} till en timeout-duell!\n" +
             f"Förloraren blir timeoutad {tid}. Acceptera genom att reagera med :white_check_mark:!"
