@@ -1,0 +1,5 @@
+1. Konvertera gamla prefix-kommandon till interactions
+2. Döp om DnD till almännt
+3. Fixa ?mat så allt finns i ett kommando
+4. Alternativ till ?prov
+5. /inställningar??

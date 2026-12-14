@@ -1,4 +1,4 @@
-import discord, asyncio, logging, db_helpers, key_utils, random
+import discord, asyncio, logging, db_helpers, key_utils, random, dateparser
 from discord.ext import commands
 from time import time
 from discord_bot import nordrest_scraper, provschema_scraper, helpers, ai_utils
@@ -34,7 +34,6 @@ def find_first(l: Iterable, p: Callable[..., bool]) -> Any:
     for item in l:
         if p(item): return item
     return None
-
 
 def init_bot() -> commands.Bot:
     intents: discord.Intents = discord.Intents.default()
@@ -189,87 +188,85 @@ def init_bot() -> commands.Bot:
     async def link(interaction: discord.Interaction):
         await interaction.response.defer(ephemeral=True)
 
-        token = key_utils.make_jwt(interaction.message.author.id, timedelta(days=7))
-        await interaction.message.author.send(
-            f"Länka ditt konto [här](https://gtg-utils-production.up.railway.app/link/?token={token}) \
-             (Upphör om 7 dagar)"
+        token = key_utils.make_jwt(interaction.user.id, timedelta(days=7))
+        await interaction.user.send(
+            f"Länka ditt konto [här](https://gtg-utils-production.up.railway.app/link/?token={token})\n" +
+             "(Upphör om 7 dagar)"
         )
 
         await interaction.delete_original_response()
 
-    # DnD
-
-    @bot.command()
+    @bot.tree.command(
+        name="konfigurera-tidsplanerare",
+        description="Aktivera eller deaktivera tidsplaneraren i denna server"
+    )
     @commands.has_permissions(administrator=True)
-    async def starta_dnd(ctx: discord.ext.commands.Context):
-        if not ctx.guild:
-            await ctx.send(embed=helpers.error("Skicka medelandet i en server!"))
+    async def konfigurera_tidsplanerare(
+            interaction: discord.Interaction,
+            handling: Literal["Aktivera", "Deaktivera"]
+    ):
+        if not interaction.guild:
+            await interaction.response.send_message(embed=helpers.error("Skicka medelandet i en server!"))
             return
-        gid = ctx.guild.id
-        dbl = db.read()
-        if str(gid) in dbl["day-statuses"]:
-            await ctx.send(embed=helpers.error("Denna server är redan en DnD-server!"))
-            return
-        dbl["day-statuses"][str(gid)] = {}
-        db.write(dbl)
-        await ctx.send("DnD initialiserades i denna server!")
 
-    @starta_dnd.error
+        gid = interaction.guild.id
+        dbl = db.read()
+        if str(gid) in dbl["day-statuses"]: # Är dnd-server
+            if handling == "Aktivera":
+                await interaction.response.send_message(
+                    embed=helpers.error("Denna server är redan en DnD-server!")
+                )
+            elif handling == "Deaktivera":
+                del dbl["day-statuses"][str(gid)]
+                db.write(dbl)
+                await interaction.response.send_message("DnD avslutades i denna server!")
+        else: # Är inte
+            if handling == "Aktivera":
+                dbl["day-statuses"][str(gid)] = {}
+                db.write(dbl)
+                await interaction.response.send_message("DnD initialiserades i denna server!")
+            elif handling == "Deaktivera":
+                await interaction.response.send_message(
+                    embed=helpers.error("Denna server är inte en DnD-server!")
+                )
+
+    @konfigurera_tidsplanerare.error
     async def starta_dnd_error(ctx, error):
         if isinstance(error, commands.CheckFailure):
             await ctx.send(embed=helpers.error("Du har inte admin!"))
 
-
-    @bot.command()
-    @commands.has_permissions(administrator=True)
-    async def avsluta_dnd(ctx: discord.ext.commands.Context):
-        if not ctx.guild:
-            await ctx.send(embed=helpers.error("Skicka medelandet i en server!"))
+    @bot.tree.command(
+        name="be-om-svar",
+        description="Be om ett svar från alla som inte svarat (datum skrivs i natuligt språk)"
+    )
+    async def be_om_svar(interaction: discord.Interaction, datum: str):
+        if not interaction.guild:
+            await interaction.response.send_message(embed=helpers.error("Skicka medelandet i en server!"))
             return
-        gid = ctx.guild.id
-        dbl = db.read()
-        if not (str(gid) in dbl["day-statuses"]):
-            await ctx.send(embed=helpers.error("Denna server är inte en DnD-server!"))
-            return
-        del dbl["day-statuses"][str(gid)]
-        db.write(dbl)
-        await ctx.send("DnD avslutades i denna server!")
-
-    @avsluta_dnd.error
-    async def avsluta_dnd_error(ctx, error):
-        if isinstance(error, commands.CheckFailure):
-            await ctx.send(embed=helpers.error("Du har inte admin!"))
-
-    @bot.command()
-    async def be_om_svar(ctx: discord.ext.commands.Context, day_: str):
-        if not ctx.guild:
-            await ctx.send(embed=helpers.error("Skicka medelandet i en server!"))
-            return
-        if await cooldown(ctx): return
         try:
-            day = date.fromisoformat(day_)
-        except ValueError:
-            await ctx.send(embed=helpers.error("Ogiltigt datumsformat (ska vara yyyy-mm-dd)"))
+            day = dateparser.parse(datum, settings={"PREFER_DATES_FROM": "future"}).date()
+        except Exception:
+            await interaction.response.send_message(embed=helpers.error("Ogiltigt datumsformat"))
             return
-        gid = ctx.guild.id
+        gid = interaction.guild.id
         dbl = db.read()
         if not (str(gid) in dbl["day-statuses"]):
-            await ctx.send(embed=helpers.error("Denna server är inte en DnD-server!"))
+            await interaction.response.send(embed=helpers.error("Denna server är inte en DnD-server!"))
             return
         server = dbl["day-statuses"][str(gid)]
         if not (day.isoformat() in server):
-            await ctx.send(embed=helpers.error("Dagen existerar inte i tidsplaneraren"))
+            await interaction.response.send_message(embed=helpers.error("Dagen existerar inte i tidsplaneraren"))
             return
 
         if day < date.today():
-            await ctx.send(embed=helpers.error("Dagen har redan inträffat"))
+            await interaction.response.send_message(embed=helpers.error("Dagen har redan inträffat"))
             return
 
         count = 0
 
         for uid, status in dbl["day-statuses"][str(gid)][day.isoformat()].items():
             if status == "❓":
-                u = ctx.guild.get_member(int(uid))
+                u = interaction.guild.get_member(int(uid))
                 if u is None: continue
                 if u.bot: continue
                 token = key_utils.make_jwt(u.id, timedelta(days=7))
@@ -277,9 +274,10 @@ def init_bot() -> commands.Bot:
                 await u.send(f"Du har inte svarat på hurvida du kan spela DnD " + \
                              f"{DAG_NAMN[day.isocalendar().weekday]} den {day.isoformat()}. " + \
                              f"Svara [här](https://gtg-utils-production.up.railway.app/link/?token={token}). \n" + \
-                             f"-# Efterfrågades av {ctx.author.nick if ctx.author.nick else ctx.author.display_name}")
+                             "-# Efterfrågades av " + (interaction.user.nick if interaction.user.nick
+                                else interaction.user.display_name))
 
-        await ctx.send(f"Bad om svar av {str(count)} medlämmar.")
+        await interaction.response.send_message(f"Bad om svar av {str(count)} medlämmar.")
 
     async def _analysera_propaganda(message: discord.Message):
         if message.thread is None:
@@ -294,13 +292,13 @@ def init_bot() -> commands.Bot:
     async def propaganda(ctx: discord.ext.commands.Context):
         await ctx.send("Använd `Högerklick > Appar > GTD > Propaganda` istället")
 
-    @bot.tree.context_menu(name="Propaganda")
+    @bot.tree.context_menu(name="propaganda")
     async def quote_message(interaction: discord.Interaction, message: discord.Message):
         await interaction.response.defer(ephemeral=True)
         await _analysera_propaganda(message)
         await interaction.delete_original_response()
 
-    @bot.tree.command(name="timeout_duell", description="Utmana någon till en timeout-duell")
+    @bot.tree.command(name="timeout-duell", description="Utmana någon till en timeout-duell")
     async def timeout_duell(
             interaction: discord.Interaction,
             member: discord.Member,
