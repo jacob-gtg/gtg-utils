@@ -75,7 +75,7 @@ def init_bot() -> commands.Bot:
                 )
         )): return
 
-        timeout_time_ = find_first(["30s", "1m", "2m", "5m", "10m", "1 dag (💀)"], lambda x: x in reaction.message.content)
+        timeout_time_ = find_first(["30s", "1m", "2m", "5m", "10m", "1 dag (💀)", "1 vecka (💀💀💀)"], lambda x: x in reaction.message.content)
         timeout_time = {
             "30s": timedelta(seconds=30),
             "1m": timedelta(minutes=1),
@@ -83,6 +83,7 @@ def init_bot() -> commands.Bot:
             "5m": timedelta(minutes=5),
             "10m": timedelta(minutes=10),
             "1 dag (💀)": timedelta(days=1),
+            "1 vecka (💀💀💀)": timedelta(days=7),
         }[timeout_time_]
 
         await reaction.remove(bot.user)
@@ -305,7 +306,7 @@ def init_bot() -> commands.Bot:
     async def timeout_duell(
             interaction: discord.Interaction,
             member: discord.Member,
-            tid: Literal["30s", "1m", "2m", "5m", "10m", "1 dag (💀)"]
+            tid: Literal["30s", "1m", "2m", "5m", "10m", "1 dag (💀)", "1 vecka (💀💀💀)"]
     ):
         if member.id == bot.user.id:
             await interaction.response.send_message(
