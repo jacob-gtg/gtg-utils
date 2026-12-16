@@ -18,11 +18,6 @@ HELP = """GTG utils
 `?help`: visa hjälp
 `?idag`: visa maten idag på båda resturanger
 `?imorgon`: visa maten imorgon på båda resturanger
-`?link`: länka ditt konto och öppna hemsidan
-`?starta_dnd` : gör en vanlig server till en DnD-server (admin)
-`?avsluta_dnd` : gör en DnD-server till en vanlig server (admin)
-`?be_om_svar <datum>` : be alla vars status är okänd en viss dag om ett svar
-`?propaganda` : kolla om något är propaganda
 
 `<resturang>` kan vara `träffpunkten`, `höjden` eller lämnas tomt för träffpunkten
 """
@@ -322,6 +317,11 @@ def init_bot() -> commands.Bot:
 
         assert isinstance(resp.resource, discord.InteractionMessage)
         await resp.resource.add_reaction("✅")
+
+    @bot.tree.command(name="rensa-cache", description="Rensa cachet")
+    async def clear_cache_command(interaction: discord.Interaction):
+        helpers.clear_cache()
+        await interaction.response.send_message("Cachet rensades!")
 
     @bot.command()
     async def help(ctx):

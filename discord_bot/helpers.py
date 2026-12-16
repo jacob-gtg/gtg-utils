@@ -6,6 +6,8 @@ HEADERS = {"User-Agent": USER_AGENT}
 
 GLOBAL_CACHE_TTL = 60 * 60 * 2 # TTL: 2h
 
+_ALL_CACHED_ENDPOINTS: list["CachedEndpoint"] = []
+
 def error(msg):
     # logging.warning(msg)
 
@@ -21,10 +23,12 @@ class CachedEndpoint:
         self.url: str = url
         self.last_request_timestamp: float = 0.0
         self.response: requests.Response | None = None
+        _ALL_CACHED_ENDPOINTS.append(self)
 
     def clear(self):
         self.response = None
         self.last_request_timestamp = 0
+        logging.debug(f"Rensade {self.url}")
 
     def request(self):
         if (time() > (self.last_request_timestamp + GLOBAL_CACHE_TTL)
@@ -34,3 +38,7 @@ class CachedEndpoint:
             self.last_request_timestamp = time()
 
         return self.response
+
+def clear_cache():
+    for endpoint in _ALL_CACHED_ENDPOINTS:
+        endpoint.clear()

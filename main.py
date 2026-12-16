@@ -6,9 +6,10 @@ from itertools import filterfalse
 
 JWT_SECRET = os.getenv("JWT_SECRET")
 ALGORITHM = "HS256"
+DEBUG_EN = (os.getenv("DEBUG") == "DEBUG")
 
 logging.basicConfig(
-    level=logging.INFO,
+    level=(logging.DEBUG if DEBUG_EN else logging.INFO),
     stream=sys.stdout,
     format="%(asctime)s %(levelname)s %(name)s: %(message)s",
 )
